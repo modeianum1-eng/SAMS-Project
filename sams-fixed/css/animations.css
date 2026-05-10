@@ -1,0 +1,335 @@
+/* ─── ANIMATIONS.CSS — Cinematic motion system ─────────────────────────────── */
+
+/* ─── PAGE TRANSITION ──────────────────────────────────────── */
+.page-transition {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-void);
+  z-index: 250;
+  transform: scaleY(0);
+  transform-origin: bottom;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.page-transition.entering {
+  transform-origin: bottom;
+  animation: wipeIn 0.45s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+.page-transition.leaving {
+  transform-origin: top;
+  animation: wipeOut 0.45s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+@keyframes wipeIn {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+
+@keyframes wipeOut {
+  from { transform: scaleY(1); }
+  to   { transform: scaleY(0); }
+}
+
+/* ─── TEXT REVEAL ──────────────────────────────────────────── */
+.text-reveal-wrap {
+  overflow: hidden;
+  display: inline-block;
+}
+
+.text-reveal-inner {
+  display: inline-block;
+  transform: translateY(105%);
+  will-change: transform;
+}
+
+.text-reveal-inner.revealed {
+  animation: revealUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes revealUp {
+  to { transform: translateY(0); }
+}
+
+/* ─── STAGGER CHILDREN ──────────────────────────────────────── */
+.stagger-parent > * {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.stagger-parent.animate > *:nth-child(1) { animation: staggerFade 0.7s 0ms cubic-bezier(0.16,1,0.3,1) forwards; }
+.stagger-parent.animate > *:nth-child(2) { animation: staggerFade 0.7s 80ms cubic-bezier(0.16,1,0.3,1) forwards; }
+.stagger-parent.animate > *:nth-child(3) { animation: staggerFade 0.7s 160ms cubic-bezier(0.16,1,0.3,1) forwards; }
+.stagger-parent.animate > *:nth-child(4) { animation: staggerFade 0.7s 240ms cubic-bezier(0.16,1,0.3,1) forwards; }
+.stagger-parent.animate > *:nth-child(5) { animation: staggerFade 0.7s 320ms cubic-bezier(0.16,1,0.3,1) forwards; }
+.stagger-parent.animate > *:nth-child(6) { animation: staggerFade 0.7s 400ms cubic-bezier(0.16,1,0.3,1) forwards; }
+
+@keyframes staggerFade {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── PULSE RING ──────────────────────────────────────────── */
+.pulse-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pulse-ring::before,
+.pulse-ring::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px solid var(--cyan-pulse);
+  opacity: 0;
+  animation: pulseRingAnim 2.4s ease-out infinite;
+}
+
+.pulse-ring::after {
+  animation-delay: 1.2s;
+}
+
+@keyframes pulseRingAnim {
+  0%   { opacity: 0.6; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+/* ─── SCAN LINE ──────────────────────────────────────────── */
+.scan-line-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.scan-line-wrap::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,212,232,0.4), transparent);
+  top: -1px;
+  animation: scanLine 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes scanLine {
+  from { top: -2px; opacity: 0.8; }
+  to   { top: 102%; opacity: 0; }
+}
+
+/* ─── GLITCH TEXT ──────────────────────────────────────────── */
+.glitch {
+  position: relative;
+}
+
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+}
+
+.glitch::before {
+  color: var(--cyan-pulse);
+  clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+  animation: glitchTop 4s infinite linear;
+}
+
+.glitch::after {
+  color: var(--blue-core);
+  clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+  animation: glitchBot 4s infinite linear;
+  animation-delay: 2s;
+}
+
+@keyframes glitchTop {
+  0%,90%,100% { transform: none; }
+  91% { transform: translate(-2px, 1px); opacity: 0.06; }
+  92% { transform: translate(2px, -1px); opacity: 0.1; }
+  93% { transform: none; opacity: 0.06; }
+}
+
+@keyframes glitchBot {
+  0%,85%,100% { transform: none; }
+  86% { transform: translate(2px, -1px); opacity: 0.1; }
+  87% { transform: translate(-2px, 1px); opacity: 0.06; }
+  88% { transform: none; }
+}
+
+/* ─── HUD CORNER ANIMATION ──────────────────────────────────── */
+.hud-box {
+  position: relative;
+}
+
+.hud-box::before,
+.hud-box::after {
+  content: '';
+  position: absolute;
+  width: 12px; height: 12px;
+  border-color: var(--cyan-pulse);
+  border-style: solid;
+  opacity: 0;
+  transition: opacity 0.3s, width 0.3s, height 0.3s;
+}
+
+.hud-box:hover::before,
+.hud-box:hover::after {
+  opacity: 0.5;
+  width: 18px; height: 18px;
+}
+
+.hud-box::before {
+  top: -1px; left: -1px;
+  border-width: 1px 0 0 1px;
+}
+
+.hud-box::after {
+  bottom: -1px; right: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+/* ─── TYPEWRITER ──────────────────────────────────────────── */
+.typewriter {
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 1px solid var(--cyan-pulse);
+  width: 0;
+  animation:
+    typewriterExpand 1.2s steps(30,end) 0.5s forwards,
+    blink 0.8s step-end infinite;
+}
+
+@keyframes typewriterExpand {
+  to { width: 100%; }
+}
+
+@keyframes blink {
+  0%,100% { border-color: var(--cyan-pulse); }
+  50%      { border-color: transparent; }
+}
+
+/* ─── FLOAT ──────────────────────────────────────────────── */
+.float-gentle {
+  animation: floatGentle 4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes floatGentle {
+  0%,100% { transform: translateY(0); }
+  50%     { transform: translateY(-8px); }
+}
+
+/* ─── CARD SHINE ──────────────────────────────────────────── */
+.card-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-shine::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 60%; height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255,255,255,0.03) 50%,
+    transparent 60%
+  );
+  transition: left 0.6s var(--ease-out-expo);
+  pointer-events: none;
+}
+
+.card-shine:hover::before {
+  left: 140%;
+}
+
+/* ─── FADE IN UP (utility) ──────────────────────────────────── */
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(24px);
+  animation: fadeInUp 0.8s var(--ease-out-expo) forwards;
+}
+
+@keyframes fadeInUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── PROGRESS BAR ──────────────────────────────────────────── */
+.progress-bar-track {
+  height: 2px;
+  background: var(--white-ghost);
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue-core), var(--cyan-pulse));
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1s var(--ease-out-expo);
+}
+
+.progress-bar-fill.animated {
+  transform: scaleX(1);
+}
+
+/* ─── BADGE PING ──────────────────────────────────────────── */
+.badge-ping {
+  position: relative;
+  display: inline-flex;
+}
+
+.badge-ping::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+  animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes ping {
+  75%, 100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+/* ─── DRAWER SLIDE ──────────────────────────────────────────── */
+.drawer {
+  transform: translateX(100%);
+  transition: transform 0.4s var(--ease-out-expo);
+  will-change: transform;
+}
+
+.drawer.open {
+  transform: translateX(0);
+}
+
+/* ─── MODAL SCALE ──────────────────────────────────────────── */
+.modal-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-panel {
+  transform: scale(0.95) translateY(12px);
+  opacity: 0;
+  transition: transform 0.35s var(--ease-out-expo), opacity 0.25s;
+}
+
+.modal-backdrop.open .modal-panel {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}

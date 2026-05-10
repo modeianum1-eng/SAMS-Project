@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAMS — San Andreas Medical Services</title>
+  <meta name="description" content="Système médical d'urgence et de soins avancés de San Andreas. Formations, dossiers, opérations médicales.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+
+  <style>
+    /* Page-specific overrides */
+    .section-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 120px;
+      align-items: center;
+      padding: 120px 48px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-pair.reverse {
+      direction: rtl;
+    }
+
+    .section-pair.reverse > * {
+      direction: ltr;
+    }
+
+    .visual-block {
+      aspect-ratio: 4/3;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .visual-block-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vis-grid {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,232,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,232,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .vis-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 1px solid var(--border-active);
+      position: relative;
+      animation: visRotate 8s linear infinite;
+    }
+
+    .vis-circle::before {
+      content: '';
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      animation: visRotate 5s linear infinite reverse;
+    }
+
+    .vis-circle::after {
+      content: '';
+      position: absolute;
+      inset: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,132,255,0.12), transparent);
+    }
+
+    @keyframes visRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .vis-dot {
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--cyan-pulse);
+    }
+
+    .vis-hud {
+      position: absolute;
+      top: 20px; left: 20px;
+      right: 20px;
+    }
+
+    .vis-hud-line {
+      height: 1px;
+      background: var(--border-subtle);
+      margin-bottom: 8px;
+    }
+
+    .vis-hud-line:nth-child(2) { width: 60%; }
+    .vis-hud-line:nth-child(3) { width: 40%; }
+
+    .vis-corner {
+      position: absolute;
+      width: 16px; height: 16px;
+      border-color: var(--cyan-pulse);
+      border-style: solid;
+      opacity: 0.5;
+    }
+
+    .vis-corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+    .vis-corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+    .vis-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+    .vis-corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+    @media (max-width: 1024px) {
+      .section-pair {
+        grid-template-columns: 1fr;
+        gap: 48px;
+        padding: 80px 28px;
+      }
+      .section-pair.reverse {
+        direction: ltr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cursor -->
+  <div class="cursor"></div>
+  <div class="cursor-ring"></div>
+
+  <!-- Loader -->
+  <div id="loader">
+    <div class="loader-logo">SAMS — Initialisation</div>
+    <div class="loader-bar-wrap">
+      <div class="loader-bar"></div>
+    </div>
+    <div class="loader-count">000</div>
+  </div>
+
+  <!-- Page transition overlay -->
+  <div class="page-transition"></div>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="index.html" class="nav-brand">
+      <div class="nav-logo-mark">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="16" cy="16" r="15" stroke="rgba(0,212,232,0.4)" stroke-width="1"/>
+          <path d="M16 8v16M8 16h16" stroke="#00d4e8" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="4" fill="none" stroke="rgba(0,132,255,0.6)" stroke-width="1"/>
+        </svg>
+      </div>
+      <div>
+        <div class="nav-brand-text">SAMS</div>
+        <span class="nav-brand-sub">San Andreas Medical Services</span>
+      </div>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#formations-section">Formations</a></li>
+      <li><a href="#process">Procédures</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="formations.html" class="nav-cta">Accéder</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero -->
+  <section id="hero">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-content">
+      <div class="hero-eyebrow">Système Médical — GTA RP</div>
+      <h1 class="hero-title">
+        Soins.<br>
+        <strong>Précision.</strong>
+        Excellence.
+      </h1>
+      <p class="hero-sub">
+        Le système médical le plus avancé de San Andreas. Formations certifiées, dossiers médicaux, interventions d'urgence.
+      </p>
+      <div class="hero-actions">
+        <a href="formations.html" class="btn-primary">Commencer les formations</a>
+        <a href="dashboard.html" class="btn-ghost">Accéder au dashboard</a>
+      </div>
+    </div>
+    <div class="hero-scroll-hint">
+      <span>Défiler</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div id="stats">
+    <div class="stats-inner">
+      <div class="stat-item">
+        <div class="stat-num"><span data-target="1240">0</span></div>
+        <div class="stat-label">Patients traités</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num"><span data-target="47">0</span></div>
+        <div class="stat-label">Médecins actifs</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num"><span data-target="98.2">0</span><span>%</span></div>
+        <div class="stat-label">Taux de survie</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num"><span data-target="3">0</span></div>
+        <div class="stat-label">Formations certifiées</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section pair: Formations -->
+  <div class="section-pair" id="formations-section">
+    <div>
+      <div class="section-label reveal">Formations</div>
+      <h2 class="section-title reveal" data-delay="80">Des protocoles <em>rigoureux</em> pour chaque situation</h2>
+      <p class="section-desc reveal" data-delay="160">
+        Trois certifications spécialisées couvrent l'intégralité des interventions médicales. Chaque formation est structurée en modules progressifs avec validation intégrée.
+      </p>
+      <div style="margin-top:40px;" class="reveal" data-delay="240">
+        <a href="formations.html" class="btn-primary">Explorer les formations</a>
+      </div>
+    </div>
+    <div class="visual-block reveal" data-delay="120">
+      <div class="vis-grid"></div>
+      <div class="vis-corner tl"></div>
+      <div class="vis-corner tr"></div>
+      <div class="vis-corner bl"></div>
+      <div class="vis-corner br"></div>
+      <div class="vis-hud">
+        <div class="vis-hud-line"></div>
+        <div class="vis-hud-line"></div>
+        <div class="vis-hud-line"></div>
+      </div>
+      <div class="visual-block-inner">
+        <div class="vis-circle"><div class="vis-dot"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formations Cards -->
+  <section style="padding-top:0; padding-bottom:120px;">
+    <div class="formations-grid">
+      <a href="formations.html#vm" class="formation-card reveal" data-delay="0">
+        <div class="card-num">01 / 03</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+            <rect x="8" y="12" width="32" height="28" rx="2"/>
+            <path d="M16 12V8a2 2 0 012-2h12a2 2 0 012 2v4"/>
+            <path d="M24 22v8M20 26h8"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Visite Médicale</h3>
+        <p class="card-desc">Protocoles d'examen complet, bilan de santé, diagnostics différentiels et documentation.</p>
+        <div class="card-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </a>
+
+      <a href="formations.html#psychiatre" class="formation-card reveal" data-delay="100">
+        <div class="card-num">02 / 03</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+            <circle cx="24" cy="18" r="8"/>
+            <path d="M12 40c0-6.627 5.373-12 12-12s12 5.373 12 12"/>
+            <path d="M30 14s2 2 2 5M18 14s-2 2-2 5"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Psychiatrie</h3>
+        <p class="card-desc">Évaluation de l'état mental, gestion de crise, protocoles d'internement et suivi thérapeutique.</p>
+        <div class="card-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </a>
+
+      <a href="formations.html#kine" class="formation-card reveal" data-delay="200">
+        <div class="card-num">03 / 03</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M12 36l8-16 6 12 4-8 6 12"/>
+            <circle cx="24" cy="12" r="4"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Kinésithérapie</h3>
+        <p class="card-desc">Rééducation motrice, traitement des traumatismes, exercices thérapeutiques et bilans fonctionnels.</p>
+        <div class="card-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Process -->
+  <div id="process">
+    <div class="process-inner">
+      <div class="section-label reveal">Protocole opérationnel</div>
+      <h2 class="section-title reveal" data-delay="80">Comment fonctionne<br><em>une intervention</em></h2>
+
+      <div class="process-grid">
+        <div class="process-step reveal" data-delay="0">
+          <div class="process-num">01</div>
+          <div class="process-title">Alerte &amp; Dispatch</div>
+          <p class="process-text">Réception de l'appel, évaluation de la priorité, déploiement de l'équipe médicale adaptée.</p>
+        </div>
+        <div class="process-step reveal" data-delay="80">
+          <div class="process-num">02</div>
+          <div class="process-title">Évaluation initiale</div>
+          <p class="process-text">Bilan ABCDE, paramètres vitaux, anamnèse rapide et identification des urgences vitales.</p>
+        </div>
+        <div class="process-step reveal" data-delay="160">
+          <div class="process-num">03</div>
+          <div class="process-title">Traitement</div>
+          <p class="process-text">Application des protocoles adaptés, administration des soins, stabilisation du patient.</p>
+        </div>
+        <div class="process-step reveal" data-delay="240">
+          <div class="process-num">04</div>
+          <div class="process-title">Documentation</div>
+          <p class="process-text">Dossier médical complet, rapport d'intervention, transmission aux équipes suivantes.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div id="cta-section">
+    <div class="cta-bg-line"></div>
+    <div class="cta-bg-line"></div>
+    <div class="cta-inner">
+      <div class="section-label reveal" style="justify-content:center;">Rejoindre SAMS</div>
+      <h2 class="cta-title reveal" data-delay="80">Prêt à servir<br><em>la communauté</em>&nbsp;?</h2>
+      <p class="cta-desc reveal" data-delay="160">Complétez vos formations certifiées et intégrez l'équipe médicale d'élite de San Andreas.</p>
+      <div class="hero-actions reveal" data-delay="240">
+        <a href="formations.html" class="btn-primary">Commencer maintenant</a>
+        <a href="dashboard.html" class="btn-ghost">Voir le dashboard</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-brand">SAMS © 2024 — San Andreas Medical Services</div>
+    <ul class="footer-links">
+      <li><a href="formations.html">Formations</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="agenda.html">Agenda</a></li>
+      <li><a href="dossiers.html">Dossiers</a></li>
+    </ul>
+    <div class="footer-legal">GTA RP — Système fictif</div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+  <script src="js/hero3d.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/transitions.js"></script>
+</body>
+</html>

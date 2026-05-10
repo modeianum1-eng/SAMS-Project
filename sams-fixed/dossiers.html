@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dossiers Médicaux — SAMS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+
+  <style>
+    /* ─── DOSSIERS LAYOUT ─── */
+    .dossiers-main {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+
+    /* ─── PATIENT LIST ─── */
+    .patient-list-panel {
+      border-right: 1px solid var(--border-card);
+      height: 100vh;
+      overflow-y: auto;
+      position: sticky;
+      top: 0;
+    }
+
+    .patient-list-panel::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .patient-list-panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .patient-list-panel::-webkit-scrollbar-thumb {
+      background: var(--border-card);
+      border-radius: 2px;
+    }
+
+    .list-header {
+      padding: 28px 28px 20px;
+      border-bottom: 1px solid var(--border-card);
+      position: sticky;
+      top: 0;
+      background: var(--bg-deep);
+      z-index: 10;
+    }
+
+    .list-header h2 {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--white-soft);
+      margin-bottom: 16px;
+    }
+
+    .search-input-wrap {
+      position: relative;
+    }
+
+    .search-input-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px; height: 14px;
+      color: var(--white-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px 10px 36px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--white-soft);
+      font-size: 13px;
+      font-family: var(--font-display);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--border-active);
+    }
+
+    .search-input::placeholder {
+      color: var(--white-muted);
+    }
+
+    /* Filter tabs */
+    .filter-tabs {
+      display: flex;
+      padding: 12px 28px;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-card);
+      background: var(--bg-deep);
+    }
+
+    .filter-tab {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border: 1px solid var(--border-card);
+      background: transparent;
+      color: var(--white-muted);
+      cursor: none;
+      transition: all 0.15s;
+    }
+
+    .filter-tab.active {
+      border-color: var(--cyan-pulse);
+      color: var(--cyan-pulse);
+      background: rgba(0,212,232,0.06);
+    }
+
+    /* Patient items */
+    .patient-item {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border-card);
+      cursor: none;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .patient-item:hover {
+      background: var(--white-ghost);
+    }
+
+    .patient-item.selected {
+      background: rgba(0,132,255,0.08);
+      border-left: 2px solid var(--blue-core);
+      padding-left: 26px;
+    }
+
+    .patient-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(10,132,255,0.3), rgba(0,212,232,0.3));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+      flex-shrink: 0;
+    }
+
+    .patient-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .patient-item-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--white-soft);
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .patient-item-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--white-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .patient-status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-stable { background: #22c55e; }
+    .dot-attention { background: #eab308; }
+    .dot-critique { background: #ef4444; }
+    .dot-sortie { background: rgba(255,255,255,0.2); }
+
+    /* ─── DOSSIER DETAIL ─── */
+    .dossier-detail {
+      padding: 40px 48px;
+      overflow-y: auto;
+      height: 100vh;
+    }
+
+    .dossier-detail::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .dossier-detail::-webkit-scrollbar-thumb {
+      background: var(--border-card);
+    }
+
+    .dossier-topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border-card);
+    }
+
+    .dossier-patient-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .dossier-avatar-large {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(10,132,255,0.3), rgba(0,212,232,0.3));
+      border: 1px solid var(--border-active);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+    }
+
+    .dossier-patient-name {
+      font-size: 22px;
+      font-weight: 300;
+      color: var(--white-pure);
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+
+    .dossier-patient-id {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--cyan-pulse);
+    }
+
+    .dossier-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dossier-action-btn {
+      padding: 9px 18px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      border: 1px solid var(--border-card);
+      background: transparent;
+      color: var(--white-muted);
+      cursor: none;
+      transition: all 0.2s;
+    }
+
+    .dossier-action-btn:hover {
+      border-color: var(--border-active);
+      color: var(--white-soft);
+    }
+
+    .dossier-action-btn.primary {
+      background: var(--blue-core);
+      border-color: var(--blue-core);
+      color: var(--white-pure);
+    }
+
+    /* Info grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+      margin-bottom: 32px;
+    }
+
+    .info-cell {
+      padding: 18px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+    }
+
+    .info-cell-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      color: var(--white-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .info-cell-val {
+      font-size: 14px;
+      color: var(--white-soft);
+      font-weight: 400;
+    }
+
+    /* Sections */
+    .dossier-section {
+      margin-bottom: 32px;
+    }
+
+    .dossier-section-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--white-muted);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dossier-section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-card);
+    }
+
+    /* Constantes */
+    .constantes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .constante-item {
+      padding: 20px 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      position: relative;
+    }
+
+    .constante-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      color: var(--white-muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .constante-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--white-pure);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .constante-unit {
+      font-size: 11px;
+      color: var(--cyan-pulse);
+      font-weight: 400;
+      margin-left: 2px;
+    }
+
+    .constante-status {
+      position: absolute;
+      top: 12px; right: 16px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+    }
+
+    .constante-status.ok { color: #22c55e; }
+    .constante-status.warn { color: #eab308; }
+    .constante-status.crit { color: #ef4444; }
+
+    /* Notes */
+    .note-item {
+      padding: 20px 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-left: 2px solid var(--blue-core);
+      margin-bottom: 2px;
+    }
+
+    .note-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .note-author {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--cyan-pulse);
+      letter-spacing: 0.1em;
+    }
+
+    .note-date {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--white-muted);
+    }
+
+    .note-text {
+      font-size: 13px;
+      color: var(--white-muted);
+      line-height: 1.75;
+      font-weight: 300;
+    }
+
+    /* Prescriptions */
+    .rx-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      margin-bottom: 2px;
+    }
+
+    .rx-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--white-soft);
+      flex: 1;
+    }
+
+    .rx-dose {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--white-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .rx-freq {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--cyan-pulse);
+      letter-spacing: 0.1em;
+    }
+
+    @media (max-width: 1024px) {
+      .dossiers-main {
+        margin-left: 0;
+        grid-template-columns: 1fr;
+      }
+      .patient-list-panel {
+        height: auto;
+        position: static;
+      }
+      .dossier-detail {
+        height: auto;
+      }
+      .constantes-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .info-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor"></div>
+  <div class="cursor-ring"></div>
+
+  <div class="page-transition"></div>
+
+  <div id="loader">
+    <div class="loader-logo">SAMS — Dossiers</div>
+    <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+    <div class="loader-count">000</div>
+  </div>
+
+  <div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="sidebar-logo">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="15" stroke="rgba(0,212,232,0.4)" stroke-width="1"/>
+            <path d="M16 8v16M8 16h16" stroke="#00d4e8" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="sidebar-logo-text">SAMS</span>
+        </a>
+        <div class="sidebar-user">
+          <div class="sidebar-avatar">DR</div>
+          <div class="sidebar-user-info">
+            <p>Dr. Renard</p>
+            <span>Médecin chef</span>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">Principal</div>
+        <a href="dashboard.html" class="sidebar-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+        <a href="https://sams-medical.vercel.app/" target="_blank" class="sidebar-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Agenda</a>
+        <a href="dossiers.html" class="sidebar-link active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>Dossiers médicaux</a>
+        <div class="nav-group-label">Formations</div>
+        <a href="formations.html" class="sidebar-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 14l9-5-9-5-9 5 9 5z"/><path d="M12 14l6.16-3.422A12.083 12.083 0 0121 13c0 3.866-4.03 7-9 7s-9-3.134-9-7a12.083 12.083 0 012.84-1.578L12 14z"/></svg>Toutes les formations</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-status"><div class="status-dot"></div>Système opérationnel</div>
+      </div>
+    </aside>
+
+    <!-- Main split -->
+    <div class="dossiers-main">
+
+      <!-- Patient list -->
+      <div class="patient-list-panel">
+        <div class="list-header">
+          <h2>Dossiers patients</h2>
+          <div class="search-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input class="search-input" type="text" placeholder="Rechercher un patient..." id="search-input">
+          </div>
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" data-filter="all">Tous</button>
+          <button class="filter-tab" data-filter="stable">Stables</button>
+          <button class="filter-tab" data-filter="attention">Attention</button>
+          <button class="filter-tab" data-filter="critique">Critiques</button>
+        </div>
+        <div id="patient-list">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+
+      <!-- Dossier detail -->
+      <div class="dossier-detail" id="dossier-detail">
+        <!-- Default state -->
+        <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0.4;">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="color:var(--white-muted);margin-bottom:20px;">
+            <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+          </svg>
+          <p style="font-family:var(--font-mono);font-size:11px;letter-spacing:0.2em;color:var(--white-muted);">Sélectionner un dossier</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/transitions.js"></script>
+  <script>
+    const PATIENTS = [
+      {
+        id: 'SAM-2024-0047',
+        name: 'Santos, Marco',
+        initials: 'MS',
+        age: 34,
+        sexe: 'M',
+        status: 'stable',
+        groupe: 'A+',
+        naissance: '12/03/1990',
+        praticien: 'Dr. Renard',
+        derniere_visite: '10/05/2024',
+        constantes: [
+          { label: 'Fréq. cardiaque', val: '72', unit: 'bpm', status: 'ok' },
+          { label: 'Tension art.', val: '125/82', unit: 'mmHg', status: 'ok' },
+          { label: 'SpO2', val: '98', unit: '%', status: 'ok' },
+          { label: 'Temp.', val: '37.1', unit: '°C', status: 'ok' },
+          { label: 'Fréq. resp.', val: '16', unit: '/min', status: 'ok' },
+          { label: 'Glycémie', val: '0.95', unit: 'g/L', status: 'ok' },
+        ],
+        notes: [
+          { author: 'Dr. Renard', date: '10/05/2024 09:15', text: 'Patient se présente pour bilan annuel. État général satisfaisant, aucune plainte fonctionnelle majeure. Examen cardio-pulmonaire normal. Recommandation : continuer activité physique régulière, bilan biologique dans 6 mois.' },
+          { author: 'Dr. Morales', date: '02/03/2024 14:30', text: 'Suivi post-traumatique épaule droite. Bonne évolution. Mobilité quasi-complète retrouvée. Programme kiné terminé. Arrêt de travail non nécessaire.' },
+        ],
+        prescriptions: [
+          { name: 'Ibuprofène', dose: '400mg', freq: '3x/jour si douleur' },
+          { name: 'Vitamine D3', dose: '1000 UI', freq: '1x/jour' },
+        ],
+        antecedents: 'Fracture clavicule droite 2020. Appendicectomie 2015. Allergie : Pénicilline (urticaire).',
+      },
+      {
+        id: 'SAM-2024-0089',
+        name: 'Lopez, Alejandra',
+        initials: 'AL',
+        age: 28,
+        sexe: 'F',
+        status: 'attention',
+        groupe: 'O-',
+        naissance: '22/07/1996',
+        praticien: 'Dr. Morales',
+        derniere_visite: '10/05/2024',
+        constantes: [
+          { label: 'Fréq. cardiaque', val: '94', unit: 'bpm', status: 'warn' },
+          { label: 'Tension art.', val: '145/92', unit: 'mmHg', status: 'warn' },
+          { label: 'SpO2', val: '97', unit: '%', status: 'ok' },
+          { label: 'Temp.', val: '37.8', unit: '°C', status: 'warn' },
+          { label: 'Fréq. resp.', val: '19', unit: '/min', status: 'ok' },
+          { label: 'Glycémie', val: '1.15', unit: 'g/L', status: 'ok' },
+        ],
+        notes: [
+          { author: 'Dr. Morales', date: '10/05/2024 10:45', text: 'Patiente présentant état anxieux avec symptômes somatiques (tachycardie, légère HTA réactionnelle). EEM : humeur déprimée, idéations anxieuses sans contenu suicidaire. Insight conservé. Début thérapie TCC recommandé. Suivi rapproché 15 jours.' },
+        ],
+        prescriptions: [
+          { name: 'Hydroxyzine', dose: '25mg', freq: '1x/soir au coucher' },
+          { name: 'Sertraline', dose: '50mg', freq: '1x/matin (à initier J+7)' },
+        ],
+        antecedents: 'Épisode dépressif majeur 2022 (rémission). Aucune allergie connue.',
+      },
+      {
+        id: 'SAM-2024-0112',
+        name: 'Chen, Lin',
+        initials: 'LC',
+        age: 45,
+        sexe: 'M',
+        status: 'stable',
+        groupe: 'B+',
+        naissance: '03/11/1979',
+        praticien: 'Dr. Renard',
+        derniere_visite: '08/05/2024',
+        constantes: [
+          { label: 'Fréq. cardiaque', val: '68', unit: 'bpm', status: 'ok' },
+          { label: 'Tension art.', val: '128/78', unit: 'mmHg', status: 'ok' },
+          { label: 'SpO2', val: '99', unit: '%', status: 'ok' },
+          { label: 'Temp.', val: '36.8', unit: '°C', status: 'ok' },
+          { label: 'Fréq. resp.', val: '14', unit: '/min', status: 'ok' },
+          { label: 'Glycémie', val: '0.88', unit: 'g/L', status: 'ok' },
+        ],
+        notes: [
+          { author: 'Dr. Renard', date: '08/05/2024 13:00', text: 'Séance de rééducation kinésithérapique — genou droit post-méniscectomie (6 semaines). Bonne récupération proprioceptive. Flexion 120°, extension complète. Douleur EVA 2/10 à l\'effort. Programme de renforcement quadricipital initié.' },
+        ],
+        prescriptions: [
+          { name: 'Paracétamol', dose: '1g', freq: '3x/jour si douleur' },
+        ],
+        antecedents: 'Méniscectomie genou droit 03/2024. Diabète type 2 (équilibré sous régime). HTA traitée.',
+      },
+      {
+        id: 'SAM-2024-0156',
+        name: 'Williams, James',
+        initials: 'JW',
+        age: 19,
+        sexe: 'M',
+        status: 'critique',
+        groupe: 'AB+',
+        naissance: '14/06/2005',
+        praticien: 'Dr. Renard',
+        derniere_visite: '10/05/2024',
+        constantes: [
+          { label: 'Fréq. cardiaque', val: '112', unit: 'bpm', status: 'crit' },
+          { label: 'Tension art.', val: '158/101', unit: 'mmHg', status: 'crit' },
+          { label: 'SpO2', val: '93', unit: '%', status: 'warn' },
+          { label: 'Temp.', val: '38.6', unit: '°C', status: 'warn' },
+          { label: 'Fréq. resp.', val: '24', unit: '/min', status: 'crit' },
+          { label: 'Glycémie', val: '1.42', unit: 'g/L', status: 'warn' },
+        ],
+        notes: [
+          { author: 'Dr. Renard', date: '10/05/2024 08:35', text: 'Patient admis en urgence suite trauma thoracique (chute de véhicule). Douleur thoracique intense EVA 8/10, dyspnée. SpO2 93% à l\'air ambiant. Voie veineuse posée, O2 3L/min. Radio thorax demandée en urgence. Suspicion contusion pulmonaire. Surveillance rapprochée réa.' },
+        ],
+        prescriptions: [
+          { name: 'Morphine', dose: '5mg IVL', freq: 'Si EVA >6, max 3x' },
+          { name: 'Kétoprofène', dose: '100mg', freq: '2x/jour IV' },
+          { name: 'Oxygen', dose: '3L/min', freq: 'Continu (masque)' },
+        ],
+        antecedents: 'Aucun antécédent médical. Aucune allergie connue.',
+      },
+      {
+        id: 'SAM-2024-0203',
+        name: 'Moreau, Claire',
+        initials: 'CM',
+        age: 62,
+        sexe: 'F',
+        status: 'sortie',
+        groupe: 'A-',
+        naissance: '28/01/1962',
+        praticien: 'Dr. Renard',
+        derniere_visite: '05/05/2024',
+        constantes: [
+          { label: 'Fréq. cardiaque', val: '76', unit: 'bpm', status: 'ok' },
+          { label: 'Tension art.', val: '132/84', unit: 'mmHg', status: 'ok' },
+          { label: 'SpO2', val: '98', unit: '%', status: 'ok' },
+          { label: 'Temp.', val: '36.9', unit: '°C', status: 'ok' },
+          { label: 'Fréq. resp.', val: '15', unit: '/min', status: 'ok' },
+          { label: 'Glycémie', val: '1.02', unit: 'g/L', status: 'ok' },
+        ],
+        notes: [
+          { author: 'Dr. Renard', date: '05/05/2024 16:00', text: 'Sortie après 48h d\'observation suite pneumonie communautaire traitée. Antibiotique IV relayé per os. Constantes stabilisées. Ordonnance de sortie remise. Contrôle radio à J14. Retour aux urgences si fièvre >38.5°C ou dyspnée.' },
+        ],
+        prescriptions: [
+          { name: 'Amoxicilline-clavulanate', dose: '1g', freq: '3x/jour per os × 7j' },
+          { name: 'Prednisolone', dose: '40mg', freq: '1x/matin × 5j' },
+        ],
+        antecedents: 'HTA traitée (Amlodipine 5mg). Pneumonie 2019. Allergie : Aspirine.',
+      },
+    ];
+
+    let selectedId = null;
+    let currentFilter = 'all';
+    let searchTerm = '';
+
+    function renderList() {
+      const list = document.getElementById('patient-list');
+      const filtered = PATIENTS.filter(p => {
+        const matchFilter = currentFilter === 'all' || p.status === currentFilter;
+        const matchSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            p.id.toLowerCase().includes(searchTerm.toLowerCase());
+        return matchFilter && matchSearch;
+      });
+
+      list.innerHTML = filtered.map(p => `
+        <div class="patient-item ${p.id === selectedId ? 'selected' : ''}" onclick="selectPatient('${p.id}')">
+          <div class="patient-avatar">${p.initials}</div>
+          <div class="patient-item-info">
+            <div class="patient-item-name">${p.name}</div>
+            <div class="patient-item-meta">${p.id} · ${p.age} ans · ${p.praticien}</div>
+          </div>
+          <div class="patient-status-dot dot-${p.status}"></div>
+        </div>
+      `).join('');
+    }
+
+    function selectPatient(id) {
+      selectedId = id;
+      const p = PATIENTS.find(x => x.id === id);
+      renderList();
+      renderDossier(p);
+    }
+
+    function renderDossier(p) {
+      const detail = document.getElementById('dossier-detail');
+      const statusColors = { stable: '#22c55e', attention: '#eab308', critique: '#ef4444', sortie: 'rgba(255,255,255,0.3)' };
+      const statusLabels = { stable: 'Stable', attention: 'Surveillance', critique: 'Critique', sortie: 'Sorti(e)' };
+
+      detail.innerHTML = `
+        <div class="dossier-topbar">
+          <div class="dossier-patient-header">
+            <div class="dossier-avatar-large">${p.initials}</div>
+            <div>
+              <div class="dossier-patient-name">${p.name}</div>
+              <div class="dossier-patient-id">${p.id} · <span style="color:${statusColors[p.status]}">${statusLabels[p.status]}</span></div>
+            </div>
+          </div>
+          <div class="dossier-actions">
+            <button class="dossier-action-btn">Imprimer</button>
+            <button class="dossier-action-btn">Modifier</button>
+            <button class="dossier-action-btn primary">Nouvelle note</button>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-cell"><div class="info-cell-label">Date de naissance</div><div class="info-cell-val">${p.naissance}</div></div>
+          <div class="info-cell"><div class="info-cell-label">Âge / Sexe</div><div class="info-cell-val">${p.age} ans · ${p.sexe === 'M' ? 'Masculin' : 'Féminin'}</div></div>
+          <div class="info-cell"><div class="info-cell-label">Groupe sanguin</div><div class="info-cell-val" style="color:var(--cyan-pulse);font-family:var(--font-mono);">${p.groupe}</div></div>
+          <div class="info-cell"><div class="info-cell-label">Dernière visite</div><div class="info-cell-val">${p.derniere_visite}</div></div>
+        </div>
+
+        <div class="dossier-section">
+          <div class="dossier-section-title">Constantes vitales</div>
+          <div class="constantes-grid">
+            ${p.constantes.map(c => `
+              <div class="constante-item">
+                <span class="constante-status ${c.status}">${c.status === 'ok' ? 'Normal' : c.status === 'warn' ? 'Attention' : 'Critique'}</span>
+                <div class="constante-label">${c.label}</div>
+                <div class="constante-val">${c.val}<span class="constante-unit">${c.unit}</span></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="dossier-section">
+          <div class="dossier-section-title">Antécédents</div>
+          <div style="padding:20px 24px;background:var(--bg-card);border:1px solid var(--border-card);font-size:13px;color:var(--white-muted);line-height:1.75;font-weight:300;">${p.antecedents}</div>
+        </div>
+
+        <div class="dossier-section">
+          <div class="dossier-section-title">Prescriptions en cours</div>
+          ${p.prescriptions.map(rx => `
+            <div class="rx-item">
+              <div class="rx-name">${rx.name}</div>
+              <div class="rx-dose">${rx.dose}</div>
+              <div class="rx-freq">${rx.freq}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="dossier-section">
+          <div class="dossier-section-title">Notes cliniques</div>
+          ${p.notes.map(n => `
+            <div class="note-item">
+              <div class="note-header">
+                <span class="note-author">${n.author}</span>
+                <span class="note-date">${n.date}</span>
+              </div>
+              <div class="note-text">${n.text}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // Filter tabs
+    document.querySelectorAll('.filter-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderList();
+      });
+    });
+
+    // Search
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchTerm = e.target.value;
+      renderList();
+    });
+
+    renderList();
+    // Auto-select first patient
+    setTimeout(() => selectPatient(PATIENTS[0].id), 500);
+  </script>
+</body>
+</html>
